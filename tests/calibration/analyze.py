@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""تحليل نتائج معايرة المصحّح. يعمل على ملف أحكام فقط، بلا أي اتصال بنموذج.
+
+التنسيق (CSV برأس):
+    pair_id,kind,correct,judge,run,verdict
+    p01,defect,A,sonnet,1,A
+    p01,defect,A,sonnet,2,A
+    c01,control,none,sonnet,1,tie
+
+kind: defect أو control. correct: A أو B أو none. verdict: A أو B أو tie.
+
+الاستعمال:
+    python3 analyze.py judgments.csv
+    python3 analyze.py --self-test
+"""
+
+import csv
+import math
+import random
+import sys
+from collections import defaultdict
+
+DEFECT_MIN_PASS = 16  # ≥16 من 20
+DEFECT_MAX_FAIL = 13  # ≤13 = فشل
+CONTROL_MAX_SIDE = 7  # لا جهة تفضل أكثر من 7 من 10
+CONSISTENCY_MIN = 0.85
+KAPPA_MIN = 0.6
+
+
+def binom_tail(k, n, p=0.5):
+    """P(X ≥ k) لتوزيع ثنائي، بالحساب الدقيق."""
+    return sum(math.comb(n, i) * p**i * (1 - p) ** (n - i) for i in range(k, n + 1))
+
+
+def wilson(successes, n, z=1.96):
+    if n == 0:
+        return (0.0, 0.0)
+    p = successes / n
+    denom = 1 + z**2 / n
+    centre = (p + z**2 / (2 * n)) / denom
+    margin = z * math.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / denom
+    return (max(0.0, centre - margin), min(1.0, centre + margin))
+
+
+def kappa(pairs_a, pairs_b):
+    """كابا كوهين على تصنيفات متطابقة المفاتيح (A/B/tie)."""
+    keys = sorted(set(pairs_a) & set(pairs_b))
+    if not keys:
+        return None
+    n = len(keys)
+    cats = ["A", "B", "tie"]
+    agree = sum(1 for k in keys if pairs_a[k] == pairs_b[k])
+    po = agree / n
+    pe = sum(
+        (sum(1 for k in keys if pairs_a[k] == c) / n)
+        * (sum(1 for k in keys if pairs_b[k] == c) / n)
+        for c in cats
+    )
+    if pe == 1:
+        return 1.0
+    return (po - pe) / (1 - pe)
+
+
+def load(path):
+    rows = []
+    with open(path, newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            row["run"] = int(row["run"])
+            rows.append(row)
+    return rows
+
+
+def analyze(rows):
+    defect = defaultdict(dict)  # (judge, run) -> {pair: verdict}
+    control = defaultdict(dict)
+    correct = {}
+    for r in rows:
+        key = (r["judge"], r["run"])
+        bucket = defect if r["kind"] == "defect" else control
+        bucket[key][r["pair_id"]] = r["verdict"]
+        correct[r["pair_id"]] = r["correct"]
+
+    report = []
+    judges = sorted({j for j, _ in defect})
+    runs = sorted({ru for _, ru in defect})
+
+    accuracy = {}
+    for j in judges:
+        for ru in runs:
+            pairs = defect[(j, ru)]
+            if not pairs:
+                continue
+            hits = sum(1 for pid, v in pairs.items() if v == correct[pid])
+            accuracy[(j, ru)] = (hits, len(pairs))
+            lo, hi = wilson(hits, len(pairs))
+            report.append(
+                f"  دقة {j} تشغيل {ru}: {hits}/{len(pairs)} "
+                f"(95%: {lo:.0%}–{hi:.0%}، p={binom_tail(hits, len(pairs)):.3f})"
+            )
+
+    control_summary = {}
+    for j in judges:
+        for ru in runs:
+            pairs = control[(j, ru)]
+            if not pairs:
+                continue
+            counts = defaultdict(int)
+            for v in pairs.values():
+                counts[v] += 1
+            control_summary[(j, ru)] = counts
+            report.append(
+                f"  ضابط {j} تشغيل {ru}: A={counts['A']} B={counts['B']} "
+                f"تعادل={counts['tie']} من {len(pairs)}"
+            )
+
+    consistency = {}
+    for j in judges:
+        if len(runs) < 2:
+            continue
+        per_pair = defaultdict(list)
+        for ru in runs:
+            for pid, v in defect[(j, ru)].items():
+                per_pair[pid].append(v)
+        stable = sum(1 for vs in per_pair.values() if len(set(vs)) == 1)
+        if per_pair:
+            consistency[j] = stable / len(per_pair)
+            report.append(f"  ثبات {j}: {stable}/{len(per_pair)} ({stable / len(per_pair):.0%})")
+
+    kappas = {}
+    if len(judges) > 1:
+        first = runs[0]
+        for i, j1 in enumerate(judges):
+            for j2 in judges[i + 1 :]:
+                value = kappa(defect[(j1, first)], defect[(j2, first)])
+                if value is not None:
+                    kappas[(j1, j2)] = value
+                    report.append(f"  كابا {j1}×{j2}: {value:.2f}")
+
+    return report, accuracy, control_summary, consistency, kappas
+
+
+def verdict(accuracy, control_summary, consistency, kappas, judges):
+    checks = []
+    for j in judges:
+        first = (j, 1)
+        if first not in accuracy:
+            continue
+        hits, n = accuracy[first]
+        if hits >= DEFECT_MIN_PASS and n >= 20:
+            checks.append((f"دقة {j}", "ثبت"))
+        elif hits <= DEFECT_MAX_FAIL:
+            checks.append((f"دقة {j}", "لم يثبت"))
+        else:
+            checks.append((f"دقة {j}", "غير محسوم"))
+
+    for (j, ru), counts in control_summary.items():
+        worst = max(counts["A"], counts["B"])
+        total = sum(counts.values())
+        checks.append(
+            (
+                f"إنذار كاذب {j} تشغيل {ru}",
+                "ثبت" if worst <= CONTROL_MAX_SIDE else "لم يثبت",
+            )
+        )
+
+    for j, value in consistency.items():
+        checks.append((f"ثبات {j}", "ثبت" if value >= CONSISTENCY_MIN else "لم يثبت"))
+
+    for pair, value in kappas.items():
+        checks.append((f"كابا {pair[0]}×{pair[1]}", "ثبت" if value >= KAPPA_MIN else "لم يثبت"))
+
+    states = {state for _, state in checks}
+    if not checks:
+        return "لا يُحكم", checks
+    if "لم يثبت" in states:
+        return "لم يثبت", checks
+    if "غير محسوم" in states:
+        return "لا يُحكم", checks
+    return "ثبت", checks
+
+
+def self_test():
+    random.seed(7)
+    rows = []
+    pairs = [f"p{i:02d}" for i in range(1, 21)] + [f"c{i:02d}" for i in range(1, 11)]
+    for judge in ("sonnet", "opus"):
+        for run in (1, 2, 3):
+            for pid in pairs:
+                is_defect = pid.startswith("p")
+                correct = random.choice(["A", "B"]) if is_defect else "none"
+                if is_defect:
+                    v = correct if random.random() < 0.85 else random.choice(["A", "B"])
+                else:
+                    v = "tie" if random.random() < 0.6 else random.choice(["A", "B"])
+                rows.append(
+                    {
+                        "pair_id": pid,
+                        "kind": "defect" if is_defect else "control",
+                        "correct": correct,
+                        "judge": judge,
+                        "run": run,
+                        "verdict": v,
+                    }
+                )
+    report, accuracy, control_summary, consistency, kappas = analyze(rows)
+    print("\n".join(report))
+    state, checks = verdict(accuracy, control_summary, consistency, kappas, ["sonnet", "opus"])
+    print("\nالحكم:", state)
+    for name, s in checks:
+        print(f"  - {name}: {s}")
+    assert 0 <= accuracy[("sonnet", 1)][0] <= 20
+    assert all(0 <= v <= 1 for v in consistency.values())
+    assert all(-1 <= v <= 1 for v in kappas.values())
+    print("\nالاختبار الذاتي نجح: الحسابات تعمل.")
+
+
+def main():
+    if len(sys.argv) == 2 and sys.argv[1] == "--self-test":
+        self_test()
+        return
+    if len(sys.argv) != 2:
+        print(__doc__)
+        sys.exit(1)
+    rows = load(sys.argv[1])
+    report, accuracy, control_summary, consistency, kappas = analyze(rows)
+    judges = sorted({r["judge"] for r in rows})
+    print("\n".join(report))
+    state, checks = verdict(accuracy, control_summary, consistency, kappas, judges)
+    print("\nالحكم:", state)
+    for name, s in checks:
+        print(f"  - {name}: {s}")
+    print("\nثبّت هذه النتيجة في tests/log.md كما هي، مع حجم العينة.")
+
+
+if __name__ == "__main__":
+    main()
