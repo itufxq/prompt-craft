@@ -24,14 +24,21 @@ BACKTICK = re.compile(r"`([^`\n]+)`")
 DATE = re.compile(r"(\d{1,2})\s+(يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)\s+(\d{4})")
 
 
-def check_path(token, where, problems):
+def check_path(token, where, problems, known_names):
     token = token.strip()
-    if "/" not in token or " " in token or token in NOT_PATHS:
+    if " " in token or token in NOT_PATHS:
         return
     if token.startswith(("http", "www")):
         return
     if re.fullmatch(r"[0-9a-f]{7,40}", token):
         return
+
+    if "/" not in token:
+        # اسم مجرّد: يكفي أن يوجد ملف بهذا الاسم في أي مكان، وإلا فهو مرجع ميت
+        if token.endswith((".md", ".py")) and token not in known_names:
+            problems.append(f"{where}: اسم ملف لا وجود له ← {token}")
+        return
+
     if token.split("/")[0] not in TOP_DIRS:
         return
     if not (ROOT / token).exists():
@@ -51,12 +58,13 @@ def check_date(match, where, problems):
 
 def main():
     files = [f for f in sorted(ROOT.rglob("*.md")) if ".git" not in f.parts]
+    known_names = {p.name for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts}
     problems = []
     for path in files:
         where = str(path.relative_to(ROOT))
         text = path.read_text(encoding="utf-8")
         for match in BACKTICK.finditer(text):
-            check_path(match.group(1), where, problems)
+            check_path(match.group(1), where, problems, known_names)
         for match in DATE.finditer(text):
             check_date(match, where, problems)
 
