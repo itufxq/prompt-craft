@@ -107,15 +107,18 @@ def main() -> int:
     run1 = json.loads((ROOT / "data/scores.json").read_text(encoding="utf-8"))
     inv = run1["inv"]
     old = {p: statistics.fmean(run1["scores"][lab]) for lab, p in inv.items()}
-    print("\n## إعادة قراءة التشغيل الأول\n")
+    # درجات التشغيل الأول من محكّم واحد لكل محادثة، فنطاقها 1.96σ√2 لا نطاق متوسطَي ثلاثة محكّمين
+    band1 = 1.96 * sigma * math.sqrt(2)
+    print("\n## إعادة قراءة التشغيل الأول (درجة محكّم واحد)\n")
+    print(f"النطاق المستعمل = 1.96 × σ × √2 = **{band1:.3f}**\n")
     print("| الزوج | الفرق | النطاق | الحكم |")
     print("|---|---|---|---|")
     prompts = sorted(old)
     for i, a in enumerate(prompts):
         for b in prompts[i + 1:]:
             diff = abs(old[a] - old[b])
-            verdict = "فرق" if diff >= band else "تعادل"
-            print(f"| {a} − {b} | {diff:.2f} | {band:.2f} | {verdict} |")
+            verdict = "فرق" if diff >= band1 else "تعادل"
+            print(f"| {a} − {b} | {diff:.2f} | {band1:.2f} | {verdict} |")
 
     lengths = {c: coach_chars((ROOT / f"data/conv_{c}.txt").read_text(encoding="utf-8")) for c in "ABCDEF"}
     rho = spearman([lengths[c] for c in "ABCDEF"], [conv_mean[c] for c in "ABCDEF"])
