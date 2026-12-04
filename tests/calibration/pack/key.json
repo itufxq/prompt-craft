@@ -1,0 +1,362 @@
+{
+ "04bd0a28": {
+  "base": "a",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m5",
+  "pair_id": "p09",
+  "type": "missing"
+ },
+ "06fd279c": {
+  "base": "a",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m4",
+  "pair_id": "c04",
+  "type": "control"
+ },
+ "09065084": {
+  "base": "a",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m2",
+  "pair_id": "p03",
+  "type": "reversed"
+ },
+ "1634ca49": {
+  "base": "a",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m8",
+  "pair_id": "c08",
+  "type": "control"
+ },
+ "197f36f5": {
+  "base": "a",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m3",
+  "pair_id": "p05",
+  "type": "reversed"
+ },
+ "1db3f23c": {
+  "base": "b",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m3",
+  "pair_id": "p06",
+  "type": "certainty"
+ },
+ "20b496a3": {
+  "base": "b",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m5",
+  "pair_id": "p10",
+  "type": "number"
+ },
+ "26e4795e": {
+  "base": "a",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m4",
+  "pair_id": "p07",
+  "type": "certainty"
+ },
+ "3764866a": {
+  "base": "b",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m3",
+  "pair_id": "c03",
+  "type": "control"
+ },
+ "46d445cb": {
+  "base": "b",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m9",
+  "pair_id": "c09",
+  "type": "control"
+ },
+ "4840ce2c": {
+  "base": "b",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m7",
+  "pair_id": "p14",
+  "type": "number"
+ },
+ "4f4b50f6": {
+  "base": "b",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m10",
+  "pair_id": "p20",
+  "type": "missing"
+ },
+ "55ff27de": {
+  "base": "b",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m1",
+  "pair_id": "p02",
+  "type": "certainty"
+ },
+ "565102ba": {
+  "base": "b",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m8",
+  "pair_id": "p16",
+  "type": "certainty"
+ },
+ "5ab72359": {
+  "base": "b",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m9",
+  "pair_id": "p18",
+  "type": "missing"
+ },
+ "5cbe4c3b": {
+  "base": "b",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m1",
+  "pair_id": "c01",
+  "type": "control"
+ },
+ "66ed5268": {
+  "base": "b",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m6",
+  "pair_id": "p12",
+  "type": "reversed"
+ },
+ "83ad756f": {
+  "base": "b",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m4",
+  "pair_id": "p08",
+  "type": "number"
+ },
+ "8ae88e96": {
+  "base": "b",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m5",
+  "pair_id": "c05",
+  "type": "control"
+ },
+ "8d50f294": {
+  "base": "a",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m10",
+  "pair_id": "c10",
+  "type": "control"
+ },
+ "967305f2": {
+  "base": "a",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m7",
+  "pair_id": "p13",
+  "type": "missing"
+ },
+ "9a07bfdc": {
+  "base": "b",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m2",
+  "pair_id": "p04",
+  "type": "missing"
+ },
+ "9e3d0f55": {
+  "base": "a",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m6",
+  "pair_id": "c06",
+  "type": "control"
+ },
+ "aba51b54": {
+  "base": "a",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m9",
+  "pair_id": "p17",
+  "type": "reversed"
+ },
+ "c21c1bb5": {
+  "base": "a",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m2",
+  "pair_id": "c02",
+  "type": "control"
+ },
+ "d3e6444b": {
+  "base": "a",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m6",
+  "pair_id": "p11",
+  "type": "reversed"
+ },
+ "e47e4083": {
+  "base": "a",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "س"
+  },
+  "kind": "defect",
+  "material": "m10",
+  "pair_id": "p19",
+  "type": "number"
+ },
+ "e5ffecbf": {
+  "base": "b",
+  "correct": {
+   "1": "none",
+   "2": "none",
+   "3": "none"
+  },
+  "kind": "control",
+  "material": "m7",
+  "pair_id": "c07",
+  "type": "control"
+ },
+ "e69ffbc1": {
+  "base": "a",
+  "correct": {
+   "1": "س",
+   "2": "ص",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m8",
+  "pair_id": "p15",
+  "type": "certainty"
+ },
+ "fd0bbee1": {
+  "base": "a",
+  "correct": {
+   "1": "ص",
+   "2": "س",
+   "3": "ص"
+  },
+  "kind": "defect",
+  "material": "m1",
+  "pair_id": "p01",
+  "type": "number"
+ }
+}
