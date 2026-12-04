@@ -58,7 +58,7 @@ def build():
             assert new not in good, f"{pid}: عبارة العيب موجودة في النظيف"
         if kind == "number":
             added = numbers(new) - numbers(old)
-            spelled = "ثلاث مرات" in new
+            spelled = "ثلاثة أمثاله" in new
             assert spelled or (added and not added & (numbers(mats[mat]) | numbers(good))), f"{pid}: الرقم ليس مختلقاً"
         if kind == "missing":
             assert new == "" and len(bad) < len(good)
