@@ -26,6 +26,8 @@ CONTROL_MAX_SIDE = 7  # لا جهة تفضل أكثر من 7 من 10
 CONSISTENCY_MIN = 0.85
 KAPPA_MIN = 0.6
 DEFECT_PAIRS_MIN = 20  # أقل من هذا = «لا يُحكم» (الخطة، القسم 6)
+CONTROL_PAIRS_MIN = 10
+RUNS_REQUIRED = (1, 2, 3)  # الخطة، القسم 5
 
 
 def binom_tail(k, n, p=0.5):
@@ -152,12 +154,18 @@ def verdict(accuracy, control_summary, consistency, kappas, judges):
     checks = []
     short = False
     for j in judges:
+        # مادة ناقصة: أي تشغيل من الثلاثة غائب أو دون 20 زوج عيب و10 ضابط
+        for ru in RUNS_REQUIRED:
+            n_defect = accuracy.get((j, ru), (0, 0))[1]
+            n_control = sum(control_summary.get((j, ru), {}).values())
+            if n_defect < DEFECT_PAIRS_MIN or n_control < CONTROL_PAIRS_MIN:
+                short = True
+                checks.append((f"اكتمال {j} تشغيل {ru}", "المادة ناقصة"))
         first = (j, 1)
         if first not in accuracy:
             continue
         hits, n = accuracy[first]
         if n < DEFECT_PAIRS_MIN:
-            short = True
             checks.append((f"دقة {j}", "المادة ناقصة"))
         elif hits >= DEFECT_MIN_PASS:
             checks.append((f"دقة {j}", "ثبت"))
@@ -230,11 +238,11 @@ def self_test():
 
 
 def _check_rules():
-    """ثلاث حالات معروفة الجواب من الخطة المسجّلة."""
+    """حالات معروفة الجواب من الخطة المسجّلة."""
 
-    def build(n_defect, flip_controls):
+    def build(n_defect, flip_controls, runs=(1, 2, 3)):
         rows = []
-        for run in (1, 2):
+        for run in runs:
             for i in range(n_defect):
                 rows.append(
                     dict(pair_id=f"p{i}", kind="defect", correct="A", judge="j", run=run, verdict="A")
@@ -255,6 +263,8 @@ def _check_rules():
     assert state(build(20, False)) == "ثبت"
     assert state(build(20, True)) == "لم يثبت"  # ثبات 20 من 30
     assert state(build(6, False)) == "لا يُحكم"  # المادة دون 20 زوج عيب
+    assert state(build(20, False, runs=(1,))) == "لا يُحكم"  # تشغيل واحد
+    assert state(build(20, False, runs=(2, 3))) == "لا يُحكم"  # التشغيل الأول غائب
 
 
 def main():
