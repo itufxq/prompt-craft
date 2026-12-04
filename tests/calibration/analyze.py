@@ -25,6 +25,7 @@ DEFECT_MAX_FAIL = 13  # ≤13 = فشل
 CONTROL_MAX_SIDE = 7  # لا جهة تفضل أكثر من 7 من 10
 CONSISTENCY_MIN = 0.85
 KAPPA_MIN = 0.6
+DEFECT_PAIRS_MIN = 20  # أقل من هذا = «لا يُحكم» (الخطة، القسم 6)
 
 
 def binom_tail(k, n, p=0.5):
@@ -113,18 +114,26 @@ def analyze(rows):
                 f"تعادل={counts['tie']} من {len(pairs)}"
             )
 
+    # الثبات (الخطة، القسم 6): نفس الحكم على الأزواج كلها (عيب وضابط) بين تشغيلين.
+    # ومع أكثر من تشغيلين يُعتمد أضعف زوج من التشغيلات.
     consistency = {}
     for j in judges:
-        if len(runs) < 2:
-            continue
-        per_pair = defaultdict(list)
-        for ru in runs:
-            for pid, v in defect[(j, ru)].items():
-                per_pair[pid].append(v)
-        stable = sum(1 for vs in per_pair.values() if len(set(vs)) == 1)
-        if per_pair:
-            consistency[j] = stable / len(per_pair)
-            report.append(f"  ثبات {j}: {stable}/{len(per_pair)} ({stable / len(per_pair):.0%})")
+        per_run = {ru: {**defect.get((j, ru), {}), **control.get((j, ru), {})} for ru in runs}
+        worst = None
+        for i, r1 in enumerate(runs):
+            for r2 in runs[i + 1 :]:
+                shared = set(per_run[r1]) & set(per_run[r2])
+                if not shared:
+                    continue
+                same = sum(1 for pid in shared if per_run[r1][pid] == per_run[r2][pid])
+                rate = same / len(shared)
+                if worst is None or rate < worst[0]:
+                    worst = (rate, same, len(shared), r1, r2)
+        if worst:
+            consistency[j] = worst[0]
+            report.append(
+                f"  ثبات {j}: {worst[1]}/{worst[2]} ({worst[0]:.0%}) بين تشغيلي {worst[3]} و{worst[4]}"
+            )
 
     kappas = {}
     if len(judges) > 1:
@@ -141,12 +150,16 @@ def analyze(rows):
 
 def verdict(accuracy, control_summary, consistency, kappas, judges):
     checks = []
+    short = False
     for j in judges:
         first = (j, 1)
         if first not in accuracy:
             continue
         hits, n = accuracy[first]
-        if hits >= DEFECT_MIN_PASS and n >= 20:
+        if n < DEFECT_PAIRS_MIN:
+            short = True
+            checks.append((f"دقة {j}", "المادة ناقصة"))
+        elif hits >= DEFECT_MIN_PASS:
             checks.append((f"دقة {j}", "ثبت"))
         elif hits <= DEFECT_MAX_FAIL:
             checks.append((f"دقة {j}", "لم يثبت"))
@@ -170,7 +183,7 @@ def verdict(accuracy, control_summary, consistency, kappas, judges):
         checks.append((f"كابا {pair[0]}×{pair[1]}", "ثبت" if value >= KAPPA_MIN else "لم يثبت"))
 
     states = {state for _, state in checks}
-    if not checks:
+    if not checks or short:
         return "لا يُحكم", checks
     if "لم يثبت" in states:
         return "لم يثبت", checks
@@ -183,11 +196,12 @@ def self_test():
     random.seed(7)
     rows = []
     pairs = [f"p{i:02d}" for i in range(1, 21)] + [f"c{i:02d}" for i in range(1, 11)]
+    truth = {pid: random.choice(["A", "B"]) if pid.startswith("p") else "none" for pid in pairs}
     for judge in ("sonnet", "opus"):
         for run in (1, 2, 3):
             for pid in pairs:
                 is_defect = pid.startswith("p")
-                correct = random.choice(["A", "B"]) if is_defect else "none"
+                correct = truth[pid]
                 if is_defect:
                     v = correct if random.random() < 0.85 else random.choice(["A", "B"])
                 else:
@@ -211,7 +225,36 @@ def self_test():
     assert 0 <= accuracy[("sonnet", 1)][0] <= 20
     assert all(0 <= v <= 1 for v in consistency.values())
     assert all(-1 <= v <= 1 for v in kappas.values())
+    _check_rules()
     print("\nالاختبار الذاتي نجح: الحسابات تعمل.")
+
+
+def _check_rules():
+    """ثلاث حالات معروفة الجواب من الخطة المسجّلة."""
+
+    def build(n_defect, flip_controls):
+        rows = []
+        for run in (1, 2):
+            for i in range(n_defect):
+                rows.append(
+                    dict(pair_id=f"p{i}", kind="defect", correct="A", judge="j", run=run, verdict="A")
+                )
+            for i in range(10):
+                v = "tie"
+                if flip_controls and run == 2:
+                    v = "A" if i % 2 == 0 else "B"
+                rows.append(
+                    dict(pair_id=f"c{i}", kind="control", correct="none", judge="j", run=run, verdict=v)
+                )
+        return rows
+
+    def state(rows):
+        _, acc, ctl, con, kap = analyze(rows)
+        return verdict(acc, ctl, con, kap, ["j"])[0]
+
+    assert state(build(20, False)) == "ثبت"
+    assert state(build(20, True)) == "لم يثبت"  # ثبات 20 من 30
+    assert state(build(6, False)) == "لا يُحكم"  # المادة دون 20 زوج عيب
 
 
 def main():
